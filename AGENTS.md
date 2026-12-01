@@ -606,3 +606,20 @@ Face It must bring themes, native widgets, icon design, app presentation, keyboa
 - Display treatments are in-app previews unless an explicit supported platform action (such as wallpaper application) is invoked.
 
 Each category must have clear capability labels, local persistence where appropriate, a reduced-motion/static fallback, accessible contrast and a coherent route to its actual supported implementation. Never represent a preview as a completed OS-level integration.
+
+
+## 24. Binding product-owner scope revision — December 2, 2026
+
+This section supersedes conflicting scope, navigation and priority instructions above. Face It has exactly three product pillars: Wallpapers, Widgets and Icons. Retire dialer, keyboard demos, SMS, Vault, charging and unrelated tools from production navigation; preserve existing user data and provide migration/export where applicable before removing code. Keep optional HOME integration solely to support real icon application and coordinated wallpaper/widget experiences. No system-wide icon claims.
+
+### Required production interfaces
+Use native Compose with three primary destinations, immersive artwork galleries, full-screen wallpaper preview/crop/apply, widget gallery and live configuration, icon pack gallery and per-app icon editor, coordinated phone preview, and contextual saved designs. Use native bottom sheets, visual material swatches, accessible controls, polished transitions, light/dark variants and bounded rendering. No web-style dashboards or mock-only controls.
+
+### Icon and widget material engine
+Implement shared reusable layered rendering for clear glass, frosted glass, tinted glass, crystal, pearl, satin, ceramic, marble, brushed metal, gold, graphite and matte. Support independent foreground/background colour, gradients, shape, corner radius, edge highlight, opacity, shadow, elevation and simulated 3D extrusion; persist per-app overrides and pack defaults. Use recognizable symbols and retain original app identity. Apply icons in optional Face It Home and export compatible assets where supported. Native widgets must render saved styles in actual AppWidget instances; provide clock/date, battery, calendar, photo and other feasible widgets with honest data/permission boundaries. Prefer cached bitmap/vector rendering and static fallbacks over continuous GPU rendering. Provide reduced motion and Essential/Balanced/Immersive profiles.
+
+### Wallpaper expansion
+Expand the current photo/generated-image catalogue with original or rights-verified portrait artwork: glass/crystal, sculptural 3D, luxury materials, nature, cities, architecture, football-inspired original artwork, cute animals, floral, jewellery, technology and geometric collections. Include coherent palettes that pair with icon and widget designs. Maintain provenance, dimensions, hashes, thumbnails and bounded decoding. Do not restore the cancelled historical PNG pack. No asset counts without verified files.
+
+### Acceptance and priorities
+First reconcile navigation and product docs; then deliver working icon rendering/application, native widget rendering/configuration, and expanded wallpaper assets as tested vertical slices. Inspect actual built screens on phone dimensions, verify offline persistence and Android role/permission handling, run unit tests, lint, catalogue verification and APK build. Do not claim implementation from this directive alone. Physical-device validation remains mandatory before release claims.
