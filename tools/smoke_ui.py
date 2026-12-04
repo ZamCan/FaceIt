@@ -27,7 +27,7 @@ def nodes(tree, text=None, description=None):
 
 
 def selected(tree, label):
-    return any(n.get("selected") == "true" and any(child.get("text") == label for child in n.iter("node"))
+    return any((n.get("selected") == "true" or n.get("checked") == "true") and any(child.get("text") == label for child in n.iter("node"))
                for n in tree.iter("node"))
 
 
