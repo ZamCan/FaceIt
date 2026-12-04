@@ -208,8 +208,19 @@ def widgets():
     widget_id = files[0].rsplit("_", 1)[1]
     adb("shell", "am", "start", "-W", "-n", PACKAGE + "/com.zamcan.faceit.widget.FaceItClockWidgetConfigActivity", "--ei", "appWidgetId", widget_id)
     scroll_to(text="Hybrid"); tap(text="Hybrid")
+    assert selected(hierarchy(), "Hybrid"), "Hybrid clock choice did not select"
     scroll_to(text="Africa/Dar_es_Salaam"); tap(text="Africa/Dar_es_Salaam")
+    assert selected(hierarchy(), "Africa/Dar_es_Salaam"), "Timezone choice did not select"
     scroll_to(text="Save widget design"); tap(text="Save widget design")
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        instance = preference(files[0], "profile")
+        (OUTPUT / "configured-widget-profile.json").write_text(json.dumps(instance, indent=2))
+        if instance and instance["kind"] == "HYBRID" and instance["zone"] == "Africa/Dar_es_Salaam":
+            break
+        time.sleep(1)
+    else:
+        raise AssertionError("Widget reconfiguration was not saved: " + str(instance))
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     def shows_native_zone(tree):
         import datetime

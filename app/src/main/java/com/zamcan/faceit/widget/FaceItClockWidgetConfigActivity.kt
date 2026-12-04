@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.clip
@@ -67,7 +70,7 @@ class FaceItClockWidgetConfigActivity : ComponentActivity() {
         }
         setContent {
             FaceItTheme {
-                com.zamcan.faceit.ui.WidgetStudioScreen(widgetId = widgetId, onFinish = {
+                com.zamcan.faceit.ui.WidgetStudioScreen(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), widgetId = widgetId, onFinish = {
                     setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
                     finish()
                 }, onCancel = { finish() })
