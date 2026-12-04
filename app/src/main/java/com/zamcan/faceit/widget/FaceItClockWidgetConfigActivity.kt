@@ -61,25 +61,16 @@ class FaceItClockWidgetConfigActivity : ComponentActivity() {
             finish()
             return
         }
-        val preferences = getSharedPreferences("faceit_clock_widget_$widgetId", MODE_PRIVATE)
-        val initialStyle = FaceItClockWidgetStyles.find(preferences.getString("style", "Obsidian")).id
+        val manager = AppWidgetManager.getInstance(this)
+        if (manager.getAppWidgetInfo(widgetId)?.provider != android.content.ComponentName(this, FaceItClockWidgetProvider::class.java)) {
+            finish(); return
+        }
         setContent {
             FaceItTheme {
-                WidgetStyleConfig(
-                    initialStyle = initialStyle,
-                    onCancel = { finish() },
-                    onSave = { style ->
-                        preferences.edit().putString("style", style.id).apply()
-                        FaceItClockWidgetProvider.updateWidget(
-                            this,
-                            AppWidgetManager.getInstance(this),
-                            widgetId
-                        )
-                        val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-                        setResult(Activity.RESULT_OK, result)
-                        finish()
-                    }
-                )
+                com.zamcan.faceit.ui.WidgetStudioScreen(widgetId = widgetId, onFinish = {
+                    setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
+                    finish()
+                }, onCancel = { finish() })
             }
         }
     }

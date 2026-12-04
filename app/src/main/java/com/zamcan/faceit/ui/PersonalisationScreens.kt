@@ -227,7 +227,7 @@ private fun formatBytes(bytes: Int): String = when {
 }
 
 @Composable
-private fun VaultScreen(modifier: Modifier, onBack: () -> Unit) {
+internal fun VaultScreen(modifier: Modifier, onBack: () -> Unit) {
     val context = LocalContext.current
     val colors = LocalFaceItColors.current
     val vault = remember { LocalVaultStore(context) }

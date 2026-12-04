@@ -104,6 +104,7 @@ internal data class FaceItLaunchableApp(
 class FaceItHomeActivity : ComponentActivity() {
 
     private var isDefaultHome by mutableStateOf(false)
+    private var iconRevision by mutableStateOf(0)
 
     private val homeRoleRequest = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -115,6 +116,10 @@ class FaceItHomeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         refreshHomeRole()
 
+
+        setContent {
+            FaceItTheme {
+                val revision = iconRevision
         val preferences = StudioPreferences(this)
         val environment = EnvironmentStore(this).load()
         val appStyle = TopicCatalogue.find(preferences.selected(StudioCategory.APPS))
@@ -132,33 +137,27 @@ class FaceItHomeActivity : ComponentActivity() {
         // The launcher composes exactly what the workspace composes, so the name
         // engine appears on the home screen too — a launcher that quietly dropped
         // it would be showing a different wallpaper from the one the user built.
-        val wallpaperKey = "${environment.nameEnabled}|${environment.nameText}|" +
-            "${environment.nameFinishId}|${environment.nameScriptId}|${environment.nameSettingId}|" +
-            "${environment.nameAnchor}|${environment.namePlaque}|" +
-            com.zamcan.faceit.graphics.WallpaperComposition.groundIdFor(environment)
-
-        setContent {
-            FaceItTheme {
+        val wallpaperKey = environment.toJson()
                 val localContext = this@FaceItHomeActivity
                 var apps by remember { mutableStateOf<List<FaceItLaunchableApp>>(emptyList()) }
                 var loading by remember { mutableStateOf(true) }
                 var wallpaper by remember { mutableStateOf<ImageBitmap?>(null) }
                 var message by remember { mutableStateOf<String?>(null) }
 
-                LaunchedEffect(Unit) {
+                LaunchedEffect(iconRevision) {
                     apps = withContext(Dispatchers.IO) { loadLaunchableApps() }
                     loading = false
                 }
-                LaunchedEffect(wallpaperKey) {
+                LaunchedEffect(wallpaperKey, revision) {
                     wallpaper = withContext(Dispatchers.IO) {
                         val composed = com.zamcan.faceit.graphics.WallpaperComposition
                             .compose(localContext, environment, 1080, 2400)
-                        composedWallpaper?.takeUnless { it.isRecycled }?.recycle()
                         composedWallpaper = composed
                         composed?.asImageBitmap()
                     }
                 }
                 FaceItHomeScreen(
+                    clockDesign = com.zamcan.faceit.widget.ClockDesignStore(localContext).read(),
                     apps = apps,
                     loading = loading,
                     wallpaper = wallpaper,
@@ -179,7 +178,6 @@ class FaceItHomeActivity : ComponentActivity() {
     override fun onDestroy() {
         // The composed wallpaper is a full-screen bitmap; a launcher lives a long
         // time, so release it rather than holding it for the process's lifetime.
-        composedWallpaper?.takeUnless { it.isRecycled }?.recycle()
         composedWallpaper = null
         super.onDestroy()
     }
@@ -190,6 +188,7 @@ class FaceItHomeActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refreshHomeRole()
+        iconRevision++
     }
 
     private fun refreshHomeRole() {
@@ -244,7 +243,8 @@ class FaceItHomeActivity : ComponentActivity() {
                         .ifBlank { activity.packageName },
                     icon = icon,
                     iconBitmap = runCatching {
-                        icon.toBitmap(width = 96, height = 96).asImageBitmap()
+                        com.zamcan.faceit.icons.AppIconRenderer.render(icon,
+                            com.zamcan.faceit.icons.AppIconStore(this).styleFor(ComponentName(activity.packageName, activity.name).flattenToString()), 144).asImageBitmap()
                     }.getOrNull()
                 )
             }
@@ -271,6 +271,7 @@ class FaceItHomeActivity : ComponentActivity() {
 
 @Composable
 private fun FaceItHomeScreen(
+    clockDesign: com.zamcan.faceit.widget.ClockDesign,
     apps: List<FaceItLaunchableApp>,
     loading: Boolean,
     wallpaper: ImageBitmap?,
@@ -335,7 +336,7 @@ private fun FaceItHomeScreen(
             Spacer(Modifier.height(10.dp))
 
             // A real clock: a home screen without the time is a folder.
-            ClockBlock(theme = theme, ink = ink, secondary = secondary, accent = accent)
+            ClockBlock(clockDesign)
 
             Spacer(Modifier.height(12.dp))
 
@@ -508,37 +509,15 @@ private fun Header(accent: Color, ink: Color, isDefaultHome: Boolean) {
  * stay cheap when it is the process the user returns to constantly.
  */
 @Composable
-private fun ClockBlock(theme: FaceTheme, ink: Color, secondary: Color, accent: Color) {
-    var now by remember { mutableStateOf(java.time.LocalDateTime.now()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = java.time.LocalDateTime.now()
-            val millisToNextMinute = 60_000L - (System.currentTimeMillis() % 60_000L)
-            kotlinx.coroutines.delay(millisToNextMinute)
-        }
+private fun ClockBlock(design: com.zamcan.faceit.widget.ClockDesign) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val views by androidx.compose.runtime.produceState<android.widget.RemoteViews?>(null, design) {
+        value = withContext(Dispatchers.Default) { com.zamcan.faceit.widget.ClockWidgetViews.build(context, design) }
     }
-    val time = remember(now) { "%02d:%02d".format(now.hour, now.minute) }
-    val date = remember(now) {
-        now.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() } +
-            ", " + now.dayOfMonth + " " +
-            now.month.name.lowercase().replaceFirstChar { it.uppercase() }
-    }
-    Column {
-        Text(
-            time,
-            color = ink,
-            fontSize = 46.sp,
-            fontWeight = FontWeight.Light,
-            style = MaterialTheme.typography.displaySmall
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(date, color = secondary, style = MaterialTheme.typography.labelMedium)
-            Spacer(Modifier.width(8.dp))
-            Text("·", color = accent, style = MaterialTheme.typography.labelMedium)
-            Spacer(Modifier.width(8.dp))
-            Text(theme.name, color = accent, style = MaterialTheme.typography.labelMedium)
-        }
-    }
+    androidx.compose.ui.viewinterop.AndroidView(factory = { android.widget.FrameLayout(it) },
+        modifier = Modifier.fillMaxWidth().height(150.dp), update = { frame ->
+            views?.let { remote -> frame.removeAllViews(); frame.addView(remote.apply(context, frame)) }
+        })
 }
 
 @Composable

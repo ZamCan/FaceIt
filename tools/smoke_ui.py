@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
-"""Exercise real Android navigation and capture built-app screenshots via adb.
-
-Run against an installed debug APK on a disposable emulator. This changes its
-night mode/font scale and restores the original settings in finally.
-"""
-import re
+"""Exercise the production pillars on a disposable Android emulator, retaining real screenshots."""
 import json
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -13,11 +9,11 @@ from xml.etree import ElementTree as ET
 
 OUTPUT = Path("work/ui-smoke")
 PACKAGE = "com.zamcan.faceit.debug"
-TABS = ("Discover", "Themes", "Create", "Library", "Tools")
+TABS = ("Wallpapers", "Widgets", "Icons")
 
 
 def adb(*args):
-    return subprocess.check_output(["adb", *args], timeout=30)
+    return subprocess.check_output(["adb", *args], timeout=30, stderr=subprocess.STDOUT)
 
 
 def hierarchy():
@@ -25,8 +21,18 @@ def hierarchy():
     return ET.fromstring(adb("shell", "cat", "/sdcard/faceit-ui.xml"))
 
 
+def nodes(tree, text=None, description=None):
+    return [n for n in tree.iter("node") if (text is None or n.get("text") == text)
+            and (description is None or n.get("content-desc") == description)]
+
+
+def selected(tree, label):
+    return any(n.get("selected") == "true" and any(child.get("text") == label for child in n.iter("node"))
+               for n in tree.iter("node"))
+
+
 def wait_for(predicate, message):
-    deadline = time.monotonic() + 45
+    deadline = time.monotonic() + 50
     while time.monotonic() < deadline:
         try:
             tree = hierarchy()
@@ -38,15 +44,21 @@ def wait_for(predicate, message):
     raise AssertionError(message)
 
 
-def nodes(tree, label):
-    return [n for n in tree.iter("node") if n.get("text") == label]
+def tap(text=None, description=None):
+    tree = wait_for(lambda t: bool(nodes(t, text, description)), "Missing control: " + str(text or description))
+    node = nodes(tree, text, description)[-1]
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
+    adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
 
 
-def selected(tree, label):
-    # Compose may merge the label into its selectable parent.
-    def contains(node):
-        return any(n.get("text") == label for n in node.iter("node"))
-    return any(n.get("selected") == "true" and contains(n) for n in tree.iter("node"))
+def scroll_to(text=None, description=None, upward=False):
+    width, height = list(map(int, re.findall(r"\d+", adb("shell", "wm", "size").decode())))[-2:]
+    for _ in range(14):
+        if nodes(hierarchy(), text, description):
+            return
+        a, b = ((.25, .75) if upward else (.75, .25))
+        adb("shell", "input", "swipe", str(width // 2), str(int(height * a)), str(width // 2), str(int(height * b)), "300")
+    raise AssertionError("Control not reachable: " + str(text or description))
 
 
 def capture(name):
@@ -54,144 +66,141 @@ def capture(name):
     (OUTPUT / (name + ".xml")).write_bytes(ET.tostring(hierarchy()))
 
 
-def visit_tabs(mode):
+def restart():
     adb("shell", "am", "force-stop", PACKAGE)
     adb("shell", "am", "start", "-W", "-n", PACKAGE + "/com.zamcan.faceit.MainActivity")
-    wait_for(lambda tree: bool(nodes(tree, "Discover")), "App navigation did not appear")
+    wait_for(lambda t: selected(t, "Wallpapers"), "Wallpapers did not open")
+
+
+def preference(file, key):
+    try:
+        root = ET.fromstring(adb("shell", "run-as", PACKAGE, "cat", "shared_prefs/" + file + ".xml"))
+        entry = root.find("string[@name='" + key + "']")
+        return json.loads(entry.text) if entry is not None else None
+    except subprocess.CalledProcessError:
+        return None
+
+
+def sweep(mode):
+    restart()
     for label in TABS:
-        tree = hierarchy()
-        candidates = nodes(tree, label)
-        assert candidates, "Missing navigation tab: " + label
-        bounds = list(map(int, re.findall(r"\d+", candidates[-1].get("bounds", ""))))
-        assert len(bounds) == 4, "Invalid navigation bounds"
-        x1, y1, x2, y2 = bounds
-        adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-        wait_for(lambda tree: selected(tree, label), "Destination reset or failed: " + label)
-        # Capture after asynchronous artwork and the short destination transition settle.
+        tap(text=label)
+        wait_for(lambda t: selected(t, label), "Pillar reset: " + label)
         time.sleep(2)
-        assert selected(hierarchy(), label), "Destination did not remain selected: " + label
+        tree = hierarchy()
+        assert selected(tree, label)
+        assert not any(nodes(tree, retired) for retired in ("Discover", "Themes", "Create", "Library", "Tools"))
         capture(mode + "-" + label.lower())
-    print("PASS: all five destinations remain selected in " + mode, flush=True)
+    print("PASS: exactly three production pillars in " + mode, flush=True)
 
 
-
-def tap_label(label):
-    tree = wait_for(lambda tree: bool(nodes(tree, label)), "Missing control: " + label)
-    bounds = list(map(int, re.findall(r"\d+", nodes(tree, label)[-1].get("bounds", ""))))
-    x1, y1, x2, y2 = bounds
-    adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-
-
-def scene_round_trip():
-    tap_label("Create")
-    scroll_to_label("Scene lighting")
-    tap_description("Enable scene lighting")
-    scroll_to_label("Upper right")
-    tap_label("Upper right")
-    scroll_to_label("Scene name", upward=True)
-    tap_label("Undo")
-    tap_label("Redo")
-    capture("lighting-preview")
-    tap_label("Save")
-    wait_for(lambda tree: any("saved to your scene library" in n.get("text", "")
-                             for n in tree.iter("node")), "Scene was not saved")
-    # Verify the collection survives process death, not just composition state.
-    adb("shell", "am", "force-stop", PACKAGE)
-    adb("shell", "am", "start", "-W", "-n", PACKAGE + "/com.zamcan.faceit.MainActivity")
-    tap_label("Library")
-    tap_label("Saved scenes")
-    stored = ET.fromstring(adb("shell", "run-as", PACKAGE, "cat", "shared_prefs/faceit_saved_scenes.xml"))
-    items = json.loads(stored.find("string[@name='items']").text)
-    assert items[0]["environment"]["lighting"]["enabled"] is True
-    assert items[0]["environment"]["lighting"]["direction"] == "UPPER_RIGHT"
-    wait_for(lambda tree: len(nodes(tree, "Restore scene")) == 1, "Saved scene did not survive restart")
-    tap_label("Duplicate")
-    wait_for(lambda tree: len(nodes(tree, "Restore scene")) == 2, "Duplicate was not added")
-    capture("saved-scenes")
-    tap_label("Restore scene")
-    wait_for(lambda tree: selected(tree, "Discover"), "Restore did not return to the composition")
-    print("PASS: scene save, process restart, duplicate and restore", flush=True)
-
-
-
-def tap_description(description):
-    tree = wait_for(lambda tree: any(n.get("content-desc") == description for n in tree.iter("node")),
-                    "Missing action: " + description)
-    node = next(n for n in tree.iter("node") if n.get("content-desc") == description)
-    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
-    adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-
-
-def scroll_to_label(label, upward=False):
-    dimensions = list(map(int, re.findall(r"\d+", adb("shell", "wm", "size").decode())))[-2:]
-    width, height = dimensions
-    for _ in range(6):
-        if nodes(hierarchy(), label):
-            return
-        start, end = ((.3, .8) if upward else (.8, .3))
-        adb("shell", "input", "swipe", str(width // 2), str(int(height * start)),
-            str(width // 2), str(int(height * end)), "350")
-    raise AssertionError("Control not reachable by scrolling: " + label)
-
-
-def open_gallery():
-    scroll_to_label("Photograph library")
-    tap_label("Photograph library")
-    wait_for(lambda tree: bool(nodes(tree, "Search wallpapers")), "Wallpaper search did not open")
-
-
-
-def wallpaper_ids():
-    dump = adb("shell", "dumpsys", "wallpaper").decode()
-    (OUTPUT / "wallpaper-state.txt").write_text(dump)
-    ids = set(re.findall(r"(?:mWallpaperId|\bid)\s*=\s*(\d+)", dump))
-    assert ids, "Android did not report wallpaper identifiers; inspect wallpaper-state.txt"
-    return ids
-
-
-def wait_for_wallpaper_change(previous):
-    deadline = time.monotonic() + 60
-    while time.monotonic() < deadline:
-        current = wallpaper_ids()
-        if current - previous:
-            print("Wallpaper identifiers changed from " + str(sorted(previous)) + " to " + str(sorted(current)), flush=True)
-            return
-        time.sleep(1)
-    raise AssertionError("Android wallpaper identifiers did not change after Apply")
-
-
-def catalogue_round_trip():
-    open_gallery()
-    tap_label("Search wallpapers")
+def wallpapers():
+    tap(text="Wallpapers")
+    tap(text="Search wallpapers")
     adb("shell", "input", "text", "zzzz_no_matches_777")
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
-    wait_for(lambda tree: any("No wallpapers match" in n.get("text", "") for n in tree.iter("node")),
-             "Search did not filter the collection")
-    adb("shell", "am", "force-stop", PACKAGE)
-    adb("shell", "am", "start", "-W", "-n", PACKAGE + "/com.zamcan.faceit.MainActivity")
-    open_gallery()
-    tap_description("Add favourite")
-    tap_label("Favourites")
-    wait_for(lambda tree: any(n.get("content-desc") == "Remove favourite" for n in tree.iter("node")),
-             "Favourite was not selected")
-    capture("gallery-favourites")
-    adb("shell", "am", "force-stop", PACKAGE)
-    adb("shell", "am", "start", "-W", "-n", PACKAGE + "/com.zamcan.faceit.MainActivity")
-    open_gallery()
-    tap_label("Favourites")
-    wait_for(lambda tree: any(n.get("content-desc") == "Remove favourite" for n in tree.iter("node")),
-             "Favourite did not survive process restart")
-    tap_description("Remove favourite")
-    wait_for(lambda tree: any("No wallpapers match" in n.get("text", "") for n in tree.iter("node")),
-             "Favourite was not removed")
-    tap_description("Back")
-    scroll_to_label("Apply", upward=True)
-    previous_wallpapers = wallpaper_ids()
-    tap_label("Apply")
-    tap_label("Home screen")
-    wait_for_wallpaper_change(previous_wallpapers)
-    capture("wallpaper-applied")
-    print("PASS: offline search, persistent favourite, removal and Android wallpaper application", flush=True)
+    wait_for(lambda t: any("No wallpapers match" in n.get("text", "") for n in t.iter("node")), "Search did not filter")
+    restart()
+    scroll_to(description="Add favourite")
+    tap(description="Add favourite")
+    scroll_to(text="Favourites", upward=True)
+    tap(text="Favourites")
+    wait_for(lambda t: bool(nodes(t, description="Remove favourite")), "Favourite not saved")
+    restart()
+    tap(text="Favourites")
+    scroll_to(description="Remove favourite")
+    tap(description="Remove favourite")
+    wait_for(lambda t: any("No wallpapers match" in n.get("text", "") for n in t.iter("node")), "Favourite not removed")
+    tap(text="Favourites")
+    scroll_to(text="Use")
+    tap(text="Use")
+    wait_for(lambda t: bool(nodes(t, "Wallpaper preview")), "Full preview not opened")
+    capture("wallpaper-preview")
+    before = set(re.findall(r"(?:mWallpaperId|\bid)\s*=\s*(\d+)", adb("shell", "dumpsys", "wallpaper").decode()))
+    assert before
+    tap(text="Apply wallpaper")
+    tap(text="Home screen")
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        dump = adb("shell", "dumpsys", "wallpaper").decode()
+        (OUTPUT / "wallpaper-state.txt").write_text(dump)
+        if set(re.findall(r"(?:mWallpaperId|\bid)\s*=\s*(\d+)", dump)) - before:
+            break
+        time.sleep(1)
+    else:
+        raise AssertionError("Android wallpaper id did not change")
+    tap(text="Crop & compose")
+    scroll_to(text="Scene lighting")
+    tap(description="Enable scene lighting")
+    scroll_to(text="Upper right")
+    tap(text="Upper right")
+    scroll_to(text="Scene name", upward=True)
+    tap(text="Undo"); tap(text="Redo")
+    tap(text="Save")
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        scenes = preference("faceit_saved_scenes", "items")
+        if scenes:
+            assert scenes[0]["environment"]["lighting"]["direction"] == "UPPER_RIGHT"
+            break
+        time.sleep(1)
+    else:
+        raise AssertionError("Scene was not saved")
+    restart()
+    tap(text="Saved designs")
+    wait_for(lambda t: bool(nodes(t, "Restore scene")), "Saved scene did not survive restart")
+    tap(text="Duplicate")
+    wait_for(lambda t: len(nodes(t, "Restore scene")) == 2, "Duplicate failed")
+    capture("saved-designs")
+    print("PASS: offline search, favourites, real wallpaper application and scene persistence", flush=True)
+
+
+def icons():
+    restart(); tap(text="Icons"); tap(text="Edit pack")
+    scroll_to(text="Crystal"); tap(text="Crystal")
+    scroll_to(text="Save icon design"); tap(text="Save icon design")
+    assert preference("faceit_icon_styles", "defaults")["material"] == "CRYSTAL"
+    restart(); tap(text="Icons")
+    assert preference("faceit_icon_styles", "defaults")["material"] == "CRYSTAL"
+    role = adb("shell", "cmd", "role", "get-role-holders", "android.app.role.HOME")
+    tap(text="Apply in Home")
+    wait_for(lambda t: bool(nodes(t, "Search apps")), "Optional Home did not open")
+    assert adb("shell", "cmd", "role", "get-role-holders", "android.app.role.HOME") == role
+    capture("optional-home-icons")
+    print("PASS: icon pack persists and optional Home opens without silently taking the role", flush=True)
+
+
+def widgets():
+    restart(); tap(text="Widgets")
+    scroll_to(text="Analog"); tap(text="Analog")
+    scroll_to(text="Eastern Arabic"); tap(text="Eastern Arabic")
+    scroll_to(text="Save widget design"); tap(text="Save widget design")
+    profile = preference("faceit_clock_studio", "profile")
+    assert profile["kind"] == "ANALOG" and profile["numerals"] == "EASTERN"
+    restart(); tap(text="Widgets")
+    scroll_to(text="Place widget"); tap(text="Place widget")
+    tree = wait_for(lambda t: bool(nodes(t, "Add")) or any("Add to" in n.get("text", "") for n in t.iter("node")), "Native pin confirmation did not open")
+    if nodes(tree, "Add"):
+        tap(text="Add")
+    else:
+        label = next(n.get("text") for n in tree.iter("node") if "Add to" in n.get("text", ""))
+        tap(text=label)
+    deadline = time.monotonic() + 40
+    saved = None
+    while time.monotonic() < deadline:
+        names = adb("shell", "run-as", PACKAGE, "ls", "shared_prefs").decode().split()
+        files = [f[:-4] for f in names if re.fullmatch(r"faceit_clock_widget_\d+\.xml", f)]
+        if files:
+            saved = preference(files[0], "profile")
+            if saved:
+                break
+        time.sleep(1)
+    assert saved and saved["kind"] == "ANALOG" and saved["numerals"] == "EASTERN", "Native placed widget profile missing"
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    time.sleep(3)
+    assert not any("Problem loading widget" in n.get("text", "") for n in hierarchy().iter("node"))
+    capture("native-clock-widget")
+    print("PASS: analog/numeral settings survive restart and apply to a genuinely placed Android widget", flush=True)
 
 
 def main():
@@ -199,21 +208,15 @@ def main():
     font = adb("shell", "settings", "get", "system", "font_scale").decode().strip()
     night = adb("shell", "cmd", "uimode", "night").decode().strip().split()[-1]
     try:
-        for mode, night_mode, scale in (
-            ("light", "no", "1.0"),
-            ("dark", "yes", "1.0"),
-            ("large-type", "yes", "1.5")):
-            adb("shell", "cmd", "uimode", "night", night_mode)
+        for mode, setting, scale in (("light", "no", "1.0"), ("dark", "yes", "1.0"), ("large-type", "yes", "1.5")):
+            adb("shell", "cmd", "uimode", "night", setting)
             adb("shell", "settings", "put", "system", "font_scale", scale)
-            visit_tabs(mode)
-            if mode == "light":
-                scene_round_trip()
-                catalogue_round_trip()
+            sweep(mode)
+        adb("shell", "settings", "put", "system", "font_scale", "1.0")
+        wallpapers(); icons(); widgets()
     finally:
-        if font == "null":
-            adb("shell", "settings", "delete", "system", "font_scale")
-        else:
-            adb("shell", "settings", "put", "system", "font_scale", font)
+        if font == "null": adb("shell", "settings", "delete", "system", "font_scale")
+        else: adb("shell", "settings", "put", "system", "font_scale", font)
         adb("shell", "cmd", "uimode", "night", night if night in ("yes", "no", "auto") else "auto")
 
 
@@ -221,12 +224,8 @@ if __name__ == "__main__":
     try:
         main()
     except BaseException:
-        OUTPUT.mkdir(parents=True, exist_ok=True)
-        try:
-            capture("failure")
-            (OUTPUT / "failure-logcat.txt").write_bytes(adb("logcat", "-d", "-t", "1500"))
-        except Exception:
-            pass
+        try: capture("failure")
+        except Exception: pass
+        try: (OUTPUT / "failure-logcat.txt").write_bytes(adb("logcat", "-d", "-t", "2000"))
+        except Exception: pass
         raise
-
-

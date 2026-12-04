@@ -1,27 +1,16 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/faceit_widget_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center_vertical"
-    android:padding="18dp"
-    android:background="@android:color/transparent">
-    <TextClock
-        android:id="@+id/faceit_widget_time"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:format12Hour="h:mm a"
-        android:format24Hour="HH:mm"
-        android:textColor="#FFF4F0FA"
-        android:textSize="34sp"
-        android:fontFamily="sans" />
-    <TextClock
-        android:id="@+id/faceit_widget_date"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:format12Hour="EEE, d MMM"
-        android:format24Hour="EEE, d MMM"
-        android:textColor="#FFA78BFA"
-        android:textSize="12sp"
-        android:letterSpacing="0.04" />
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/faceit_widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="8dp">
+<ImageView android:id="@+id/faceit_widget_material" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:contentDescription="@null"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:padding="12dp">
+<FrameLayout android:id="@+id/faceit_clock_face" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+<ImageView android:id="@+id/faceit_clock_dial" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:contentDescription="@null"/>
+<AnalogClock android:id="@+id/faceit_clock_light" android:layout_width="match_parent" android:layout_height="match_parent" android:dial="@drawable/clock_dial_clear" android:hand_hour="@drawable/clock_hour_light" android:hand_minute="@drawable/clock_minute_light"/>
+<AnalogClock android:id="@+id/faceit_clock_dark" android:layout_width="match_parent" android:layout_height="match_parent" android:dial="@drawable/clock_dial_clear" android:hand_hour="@drawable/clock_hour_dark" android:hand_minute="@drawable/clock_minute_dark"/>
+</FrameLayout>
+<ImageView android:id="@+id/faceit_widget_photo" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="centerCrop" android:contentDescription="Photo widget"/>
+<TextView android:id="@+id/faceit_widget_calendar" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:textSize="13sp" android:gravity="center"/>
+<TextClock android:id="@+id/faceit_widget_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="h:mm a" android:format24Hour="HH:mm" android:textSize="34sp" android:fontFamily="sans"/>
+<TextClock android:id="@+id/faceit_widget_flip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="h:mm a" android:format24Hour="HH:mm" android:textSize="34sp" android:fontFamily="monospace" android:letterSpacing="0.08" android:padding="8dp"/>
+<TextClock android:id="@+id/faceit_widget_date" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="EEE, d MMM" android:format24Hour="EEE, d MMM" android:textSize="12sp"/>
+<TextView android:id="@+id/faceit_widget_battery" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp"/>
 </LinearLayout>
+</FrameLayout>

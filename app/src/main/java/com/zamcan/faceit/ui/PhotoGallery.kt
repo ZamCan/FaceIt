@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.zamcan.faceit.data.PhotoCatalogueQuery
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -82,7 +83,7 @@ fun PhotoGalleryScreen(
     selectedId: String?,
     onSelect: (PhotoWallpaper) -> Unit,
     onApply: (PhotoWallpaper, Int) -> Unit,
-    onBack: () -> Unit
+    onBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val bitmaps = remember { PhotoBitmaps(context) }
@@ -103,9 +104,15 @@ fun PhotoGalleryScreen(
         onDispose { bitmaps.trimMemory() }
     }
 
-    Column(modifier.fillMaxSize()) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 168.dp), modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 28.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column {
         Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+            modifier = Modifier.padding(vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ScreenHeader(
@@ -122,11 +129,11 @@ fun PhotoGalleryScreen(
         OutlinedTextField(
             value = query, onValueChange = { query = it },
             label = { Text("Search wallpapers") }, singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
+            modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(10.dp))
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp),
+            contentPadding = PaddingValues(0.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item { PhotoCategoryChip("Favourites", favouritesOnly) { favouritesOnly = !favouritesOnly } }
@@ -144,13 +151,8 @@ fun PhotoGalleryScreen(
             Text("No wallpapers match. Try another search or turn off Favourites.",
                 modifier = Modifier.padding(20.dp), style = MaterialTheme.typography.bodyMedium)
         }
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 168.dp),
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 28.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+            }
+        }
             items(photos, key = { it.id }) { photo ->
                 PhotoTile(
                     bitmaps = bitmaps,
@@ -167,7 +169,6 @@ fun PhotoGalleryScreen(
                     }
                 )
             }
-        }
     }
     applying?.let { photo ->
         ApplyWallpaperDialog(onDismiss = { applying = null }, onApply = { flags ->

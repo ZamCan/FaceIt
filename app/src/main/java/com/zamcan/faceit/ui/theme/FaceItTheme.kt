@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -86,7 +87,9 @@ fun FaceItTheme(
         LocalFaceItThemePresetId provides preset.id,
         LocalSetFaceItThemePresetId provides setPreset
     ) {
-        MaterialTheme(colorScheme = scheme, typography = FaceItTypography, shapes = FaceItShapes, content = content)
+        MaterialTheme(colorScheme = scheme, typography = FaceItTypography, shapes = FaceItShapes) {
+            CompositionLocalProvider(LocalContentColor provides scheme.onBackground) { content() }
+        }
     }
 }
 

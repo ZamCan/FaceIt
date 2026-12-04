@@ -155,7 +155,10 @@ internal enum class ToolsPage(val label: String) {
 }
 
 @Composable
-fun FaceItApp() {
+fun FaceItApp() { FaceItProductionApp() }
+
+@Composable
+private fun LegacyFaceItWorkspace() {
     val context = LocalContext.current
     val setThemePreset = com.zamcan.faceit.ui.theme.LocalSetFaceItThemePresetId.current
     val store = remember { EnvironmentStore(context) }
@@ -803,7 +806,7 @@ private fun ApplyTargetRow(
 }
 
 @Composable
-private fun CompositionScreen(
+internal fun CompositionScreen(
     initial: PersonalEnvironment,
     artworkFile: java.io.File?,
     objectArtworkFile: java.io.File?,

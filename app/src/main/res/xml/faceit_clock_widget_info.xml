@@ -1,10 +1,11 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="com.zamcan.faceit.widget.FaceItClockWidgetConfigActivity"
     android:minWidth="150dp"
-    android:minHeight="90dp"
-    android:updatePeriodMillis="0"
+    android:minHeight="150dp"
+    android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/faceit_clock_widget"
     android:previewImage="@drawable/faceit_widget_preview_obsidian"
     android:description="@string/widget_description"
     android:resizeMode="horizontal|vertical"
+    android:widgetFeatures="reconfigurable"
     android:widgetCategory="home_screen" />

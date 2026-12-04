@@ -1,27 +1,34 @@
-# FaceIt — Android Architecture
-## Platform baseline
-Native Android using Kotlin and Jetpack Compose; min SDK 26, compile SDK 35 and target SDK 36. Feature-first packages isolate platform adapters from presentation. Core use is local-first. There is no input-method service: keyboard appearance is an in-app design gallery (AGENTS.md §10), so nothing in the manifest registers an `InputMethodService`.
-## Runtime layers
-1. Presentation: Compose screens, navigation and accessibility.
-2. Domain: composition model, layer rules and feature policy.
-3. Data: local preferences, catalogue manifest, asset metadata and future Room collections.
-4. Platform adapters: WallpaperManager, ACTION_DIAL, AppWidgetProvider, role-gated dialer integration and optional Android HOME role (RoleManager on Android 10+, Home settings fallback on earlier versions).
-5. Resource coordination: lifecycle, memory, thermal, battery and cache policy.
-## Feature boundaries
-Wallpaper catalogue/preview/crop/apply; independent composition layers; optional Face It Home launcher (explicit ROLE_HOME opt-in, installed-app enumeration and launch); launcher icon assets (not universal third-party icon replacement); native widgets; dialer keypad; keyboard design gallery (visual presets only, no system keyboard); Android Keystore-backed local Vault storage; offline content; adaptive resource coordinator.
+# Face It Android architecture
 
-## Presentation layer
+Native Kotlin/Compose, API 26+, offline first. `FaceItApp` delegates to the
+three-pillar `FaceItProductionApp`; the former workspace is retained privately
+for migration compatibility, not exposed as a production destination.
 
-- `ui/GlassSystem.kt` owns the shared material vocabulary (`FaceItGlass`, `GlassTone`) and the runtime `MotionPolicy` that reads system animation scale, battery saver and thermal status. Every card goes through it, so depth, borders and press states cannot drift between screens.
-- `ui/theme/Tokens.kt` owns colour for both light and dark schemes, `ui/theme/Typography.kt` the editorial type scale and `ui/theme/Shapes.kt` the geometry.
-- `keyboard/KeyboardDesignCatalogue.kt` is pure data plus deterministic rules, which is what makes the palette contrast and migration behaviour unit-testable without a device.
+- `materials/SurfaceStyle` is a serializable independent material model.
+  `SurfaceRenderer` is the common bounded static Canvas renderer used by icons
+  and native widget frames/dials. No new runtime dependency or GPU loop is needed.
+- `icons/AppIconStore` keeps pack defaults and per-component overrides in private
+  preferences. `AppIconRenderer` frames original app emblems. `IconStudioScreen`
+  edits and exports; optional `FaceItHomeActivity` reads the same store on resume.
+- `widget/ClockDesign` models content, clock family, surface, numeral/hand,
+  timezone, format, indicators and tap action. `ClockDesignStore` preserves old
+  style preferences and stores new designs per instance. `ClockWidgetViews`
+  builds both native preview and actual RemoteViews. Time is native TextClock /
+  AnalogClock; battery and calendar content refresh at bounded intervals and on
+  relevant system events. Photo files remain in private imported-artwork storage.
+- `WidgetPlacement` uses a user-consented pin request and a per-request saved
+  profile token. The explicit provider callback verifies widget ownership.
+  Configuration, resize, restore and deletion retain per-instance ownership.
+- `data/PersonalEnvironment`, `CompositionLibrary` and `WallpaperComposition`
+  retain independent sources, placement, lighting, names and local snapshots.
+  The same wallpaper renderer serves preview and Android application.
+- `ui/GlassSystem` observes battery/thermal/animation signals. Theme content colour
+  is explicitly provided for translucent custom surfaces in light and dark modes.
 
-## Identity
+Retired tool code and preferences are kept until data migration permits removal.
+Only a conditional existing-Vault recovery route is exposed. No InputMethodService,
+new dialer role, ad SDK, mandatory network service or mandatory account is added.
 
-`brand/generate_mark.py` is the single source of the Face It mark. It emits the PNG master, the Play Store icon, the monochrome layer, the adaptive foreground/background vectors and every legacy density from one geometry, so icon revisions are reproducible rather than destructive.
-## Android integration truth
-The current in-app keypad hands a number to Android with ACTION_DIAL. It does not replace the manufacturer's Phone app. A full default dialer requires the dialer role, required components, permissions, validation and explicit user choice. Face It Home is a separate optional launcher integration: `FaceItHomeActivity` requests `RoleManager.ROLE_HOME` through Android's consent UI on API 29+, falls back to Home settings when necessary, enumerates launcher activities through the declared package-visibility query and launches the selected activity. It does not silently become the default Home app. Widgets use native AppWidget routes; the Face It Home grid does not universally replace icons in other launchers. Face It does not install or register a system keyboard.
-## Offline data
-Catalogue metadata and saved compositions are local. Artwork uses stable IDs. The bundled artwork manifest records dimensions, category, creator, licence, provenance and SHA-256; the active inventory is `photos/photo_index.json`; historical drawn-pack manifests are not shipped inventory. Network updates are optional.
-## Verification
-Run `gradle testDebugUnitTest assembleDebug` with JDK 17 and Gradle 8.9, plus `python3 tools/fetch_photo_pack.py --verify`, `python3 tools/verify_catalogue.py` and `python3 tools/verify_sources.py`. CI does not replace real-device testing. Current status and outstanding gates are recorded in `docs/VERIFICATION.md`.
+Run source/catalogue/integrity checks, Gradle tests, debug and unsigned release
+builds, Lint and emulator flows. Physical-device, signing and publication gates
+remain separate; consult VERIFICATION.md and RELEASE_GATES.md for evidence.
