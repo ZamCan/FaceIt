@@ -185,12 +185,10 @@ def widgets():
     assert profile["kind"] == "ANALOG" and profile["numerals"] == "EASTERN"
     restart(); tap(text="Widgets")
     scroll_to(text="Place widget"); tap(text="Place widget")
-    tree = wait_for(lambda t: bool(nodes(t, "Add")) or any("Add to" in n.get("text", "") for n in t.iter("node")), "Native pin confirmation did not open")
-    if nodes(tree, "Add"):
-        tap(text="Add")
-    else:
-        label = next(n.get("text") for n in tree.iter("node") if "Add to" in n.get("text", ""))
-        tap(text=label)
+    tree = wait_for(lambda t: any(n.get("text", "").casefold() == "add" or "add to" in n.get("text", "").casefold() for n in t.iter("node")), "Native pin confirmation did not open")
+    capture("native-widget-confirmation")
+    label = next(n.get("text") for n in tree.iter("node") if n.get("text", "").casefold() == "add" or "add to" in n.get("text", "").casefold())
+    tap(text=label)
     deadline = time.monotonic() + 40
     saved = None
     while time.monotonic() < deadline:

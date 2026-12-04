@@ -66,20 +66,23 @@ object ClockWidgetViews {
         views.setViewVisibility(R.id.faceit_widget_photo, if (value.content == WidgetContent.PHOTO) View.VISIBLE else View.GONE)
         if (value.content == WidgetContent.PHOTO) {
             val file = ArtworkRepository(context).fileFor(value.photoFile.orEmpty())
-            if (file == null) {
+            val bitmap = file?.let {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(it.absolutePath, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) null else {
+                    var sample = 1
+                    while ((bounds.outWidth.toLong() / sample) * (bounds.outHeight.toLong() / sample) > 2_000_000L) sample *= 2
+                    BitmapFactory.decodeFile(it.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
+                }
+            }
+            if (bitmap == null) {
+                views.setViewVisibility(R.id.faceit_widget_photo, View.GONE)
                 views.setViewVisibility(R.id.faceit_widget_calendar, View.VISIBLE)
                 views.setTextViewText(R.id.faceit_widget_calendar, "Photo unavailable. Configure this widget to choose a photo.")
                 views.setTextColor(R.id.faceit_widget_calendar, value.surface.foreground)
-            }
-            file?.let {
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeFile(it.absolutePath, bounds)
-                var sample = 1
-                while ((bounds.outWidth.toLong() / sample) * (bounds.outHeight.toLong() / sample) > 2_000_000L) sample *= 2
-                val bitmap = BitmapFactory.decodeFile(it.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
-                views.setImageViewBitmap(R.id.faceit_widget_photo, bitmap)
-            }
+            } else views.setImageViewBitmap(R.id.faceit_widget_photo, bitmap)
         }
+
         if (widgetId != null) {
             val configure = Intent(context, FaceItClockWidgetConfigActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
             val clock = Intent(AlarmClock.ACTION_SHOW_ALARMS)

@@ -92,7 +92,7 @@ fun PhotoGalleryScreen(
     var favouritesOnly by rememberSaveable { mutableStateOf(false) }
     val preferences = remember { context.getSharedPreferences("faceit_photo_favourites", android.content.Context.MODE_PRIVATE) }
     var favourites by remember { mutableStateOf(preferences.getStringSet("ids", emptySet())?.toSet() ?: emptySet()) }
-    val all = remember { PhotoLibrary.all(context) }
+    val all = remember { PhotoLibrary.all(context).sortedBy { if (it.category == "portrait originals") 0 else 1 } }
     val photos = remember(category, query, favouritesOnly, favourites) {
         PhotoCatalogueQuery.filter(all, query, category, favouritesOnly, favourites)
     }
@@ -119,8 +119,7 @@ fun PhotoGalleryScreen(
                 eyebrow = "Offline collection",
                 title = "Wallpapers",
                 description = buildString {
-                    append("$total wallpapers: credited photography and labelled generated artwork. ")
-                    append("Licensed for reuse — see each credit line.")
+                    append("$total offline designs · original artwork and credited photography.")
                 },
                 onBack = onBack
             )
@@ -138,7 +137,7 @@ fun PhotoGalleryScreen(
         ) {
             item { PhotoCategoryChip("Favourites", favouritesOnly) { favouritesOnly = !favouritesOnly } }
             item { PhotoCategoryChip("All", category == null) { category = null } }
-            items(PhotoLibrary.categories(context), key = { it }) { name ->
+            items(PhotoLibrary.categories(context).sortedBy { if (it == "portrait originals") "" else it }, key = { it }) { name ->
                 PhotoCategoryChip(name.replaceFirstChar { it.uppercase() }, category == name) {
                     category = if (category == name) null else name
                 }

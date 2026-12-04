@@ -6,7 +6,7 @@ class SurfaceStyleTest {
     @Test fun allRequiredMaterialsAreDistinctAndRoundTrip() {
         assertEquals(12, SurfaceMaterial.entries.size)
         SurfaceMaterial.entries.forEach { material ->
-            val value = SurfaceStyle(material = material, background = 0xFF934F67.toInt(), corner = .7f, opacity = .6f, depth = .8f)
+            val value = SurfaceStyle(material = material, background = 0xFF934F67.toInt(), corner = .7f, opacity = .6f, depth = .8f, elevation = .2f)
             assertEquals(value, SurfaceStyle.fromJson(value.toJson()))
         }
     }

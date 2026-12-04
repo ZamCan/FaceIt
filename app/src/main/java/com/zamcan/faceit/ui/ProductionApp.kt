@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.Widgets
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +24,7 @@ import kotlinx.coroutines.*
 private enum class ProductPillar(val label: String) { WALLPAPERS("Wallpapers"), WIDGETS("Widgets"), ICONS("Icons") }
 
 /** The binding three-pillar product scope. Legacy data remains in its original stores. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FaceItProductionApp() {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -33,8 +35,9 @@ fun FaceItProductionApp() {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var busy by remember { mutableStateOf(false) }
+    var displaySettings by remember { mutableStateOf(false) }
     val baseMotion = rememberMotionPolicy()
-    val motion = if (environment.resourceProfile == "Essential") baseMotion.copy(animationsEnabled = false, reason = "Essential profile") else baseMotion
+    val motion = if (environment.resourceProfile == "Essential" || environment.motion == "Static") baseMotion.copy(animationsEnabled = false, reason = "Essential profile") else baseMotion
     val repository = remember { ArtworkRepository(context) }
     fun update(value: PersonalEnvironment) { environment = value; store.save(value) }
     fun apply(flags: Int, scene: PersonalEnvironment = environment) {
@@ -54,6 +57,17 @@ fun FaceItProductionApp() {
     }
     BackHandler(enabled = detail != null || pillar != ProductPillar.WALLPAPERS) {
         if (detail != null) detail = null else pillar = ProductPillar.WALLPAPERS
+    }
+    if (displaySettings) ModalBottomSheet(onDismissRequest = { displaySettings = false }) {
+        Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text("Display & resources", style = MaterialTheme.typography.headlineSmall)
+            ChoiceChips("Resource profile", listOf("Essential", "Balanced", "Immersive"), environment.resourceProfile) {
+                update(environment.copy(resourceProfile = it))
+            }
+            Text("Essential uses static interaction surfaces. Balanced and Immersive retain supported motion while respecting Android animation, battery and thermal settings. Artwork and widgets use bounded static rendering in every profile.")
+            ChoiceChips("Motion", listOf("Static", "Subtle"), environment.motion) { update(environment.copy(motion = it)) }
+            TextButton(onClick = { displaySettings = false }) { Text("Done") }
+        }
     }
     CompositionLocalProvider(LocalMotionPolicy provides motion) {
         FaceItBackdrop(Modifier.fillMaxSize()) {
@@ -83,17 +97,18 @@ fun FaceItProductionApp() {
                     "preview" -> WallpaperDetailScreen(environment, modifier, busy, onBack = { detail = null }, onEdit = { detail = "editor" }, onApply = { apply(it) })
                     else -> when (pillar) {
                         ProductPillar.WALLPAPERS -> Column(modifier) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.Center) {
                                 TextButton(onClick = { detail = "saved" }) { Text("Saved designs") }
                                 TextButton(onClick = { detail = "imports" }) { Text("Imports") }
+                                IconButton(onClick = { displaySettings = true }) { Icon(Icons.Rounded.Tune, "Display & resources") }
                                 if (java.io.File(context.noBackupFilesDir, "faceit-vault").listFiles()?.any { it.extension == "vlt" } == true) {
                                     TextButton(onClick = { detail = "recovery" }) { Text("Previous data") }
                                 }
                             }
                             PhotoGalleryScreen(modifier = Modifier.weight(1f), selectedId = environment.curatedPhotoId,
-                                onSelect = { photo -> update(environment.copy(curatedPhotoId = photo.id, selectedArtworkFile = null, useProceduralBackground = false, mainObject = "None", nameEnabled = false)); detail = "preview" },
+                                onSelect = { photo -> update(environment.copy(curatedPhotoId = photo.id, selectedArtworkFile = null, selectedObjectFile = null, photoFill = photo.height > photo.width, cropX = .5f, cropY = .5f, useProceduralBackground = false, mainObject = "None", nameEnabled = false)); detail = "preview" },
                                 onApply = { photo, flags ->
-                                    val scene = environment.copy(curatedPhotoId = photo.id, selectedArtworkFile = null, useProceduralBackground = false, mainObject = "None", nameEnabled = false)
+                                    val scene = environment.copy(curatedPhotoId = photo.id, selectedArtworkFile = null, selectedObjectFile = null, photoFill = photo.height > photo.width, cropX = .5f, cropY = .5f, useProceduralBackground = false, mainObject = "None", nameEnabled = false)
                                     update(scene)
                                     apply(flags, scene)
                                 }, onBack = null)

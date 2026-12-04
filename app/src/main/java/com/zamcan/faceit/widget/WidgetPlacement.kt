@@ -20,7 +20,8 @@ object WidgetPlacement {
             .setAction("com.zamcan.faceit.WIDGET_PINNED").putExtra("design_token", token)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (android.os.Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
         val pending = PendingIntent.getBroadcast(context, token.hashCode(), callback, flags)
-        val accepted = manager.requestPinAppWidget(ComponentName(context, FaceItClockWidgetProvider::class.java), null, pending)
+        val extras = android.os.Bundle().apply { putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, ClockWidgetViews.build(context, design)) }
+        val accepted = manager.requestPinAppWidget(ComponentName(context, FaceItClockWidgetProvider::class.java), extras, pending)
         if (!accepted) preferences.edit().remove(token).apply()
         return accepted
     }

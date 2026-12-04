@@ -44,6 +44,7 @@ data class PersonalEnvironment(
     val objectOpacity: Float = 1f,
     val cropX: Float = .5f,
     val cropY: Float = .5f,
+    val photoFill: Boolean = false,
     val lighting: SceneLighting = SceneLighting(),
     /**
      * The name engine. Whatever the user types is set at render time in one of
@@ -101,6 +102,7 @@ data class PersonalEnvironment(
         put("objectOpacity", objectOpacity.toDouble())
         put("cropX", cropX.toDouble())
         put("cropY", cropY.toDouble())
+        put("photoFill", photoFill)
         put("lighting", lighting.toJson())
         put("nameEnabled", nameEnabled)
         put("nameText", nameText)
@@ -153,6 +155,7 @@ data class PersonalEnvironment(
                     objectOpacity = boundedFloat(json, "objectOpacity", 1f, 0f, 1f),
                     cropX = boundedFloat(json, "cropX", .5f, 0f, 1f),
                     cropY = boundedFloat(json, "cropY", .5f, 0f, 1f),
+                    photoFill = json.optBoolean("photoFill", false),
                     lighting = SceneLighting.fromJson(json.optJSONObject("lighting")),
                     nameEnabled = json.optBoolean("nameEnabled", false),
                     nameText = json.optString("nameText", "Naomi"),

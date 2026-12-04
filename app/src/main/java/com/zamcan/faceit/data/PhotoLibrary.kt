@@ -8,8 +8,7 @@ import org.json.JSONObject
  * CC BY licences, bundled with the app.
  *
  * This is now the only bundled wallpaper pack. The drawn artwork pack that used
- * to ship alongside it was removed on instruction, so every wallpaper in the app
- * is a photograph — which changes what the app owes the people who made them.
+ * to ship alongside it was removed on instruction, and the current pack includes separately disclosed generated JPEG artwork.
  *
  * A photograph belongs to its photographer, and we may only ship it because a
  * licence permits it. CC BY and CC BY-SA both require credit and a licence link

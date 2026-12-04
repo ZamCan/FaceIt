@@ -19,13 +19,14 @@ data class SurfaceStyle(
     val opacity: Float = 1f,
     val highlight: Float = .65f,
     val shadow: Float = .4f,
-    val depth: Float = .3f
+    val depth: Float = .3f,
+    val elevation: Float = .4f
 ) {
     fun toJson() = JSONObject().apply {
         put("material", material.name); put("shape", shape.name)
         put("background", background); put("foreground", foreground); put("gradient", gradient)
         put("corner", corner.toDouble()); put("opacity", opacity.toDouble())
-        put("highlight", highlight.toDouble()); put("shadow", shadow.toDouble()); put("depth", depth.toDouble())
+        put("highlight", highlight.toDouble()); put("shadow", shadow.toDouble()); put("depth", depth.toDouble()); put("elevation", elevation.toDouble())
     }
     companion object {
         fun fromJson(json: JSONObject?): SurfaceStyle {
@@ -39,7 +40,7 @@ data class SurfaceStyle(
                 background = json.optInt("background", base.background), foreground = json.optInt("foreground", base.foreground),
                 gradient = json.optInt("gradient", base.gradient), corner = number("corner", base.corner),
                 opacity = number("opacity", base.opacity), highlight = number("highlight", base.highlight),
-                shadow = number("shadow", base.shadow), depth = number("depth", base.depth)
+                shadow = number("shadow", base.shadow), depth = number("depth", base.depth), elevation = number("elevation", base.elevation)
             )
         }
     }

@@ -17,6 +17,7 @@ data class ClockDesign(
     val numerals: ClockNumerals = ClockNumerals.WESTERN,
     val surface: SurfaceStyle = SurfaceStyle(),
     val darkHands: Boolean = false,
+    val dialBackground: Int? = null,
     val hour24: Boolean = true,
     val zone: String = "",
     val showDate: Boolean = true,
@@ -26,7 +27,7 @@ data class ClockDesign(
     fun toJson() = JSONObject().apply {
         put("content", content.name); put("photoFile", photoFile)
         put("kind", kind.name); put("numerals", numerals.name); put("surface", surface.toJson())
-        put("darkHands", darkHands); put("hour24", hour24); put("zone", zone)
+        put("dialBackground", dialBackground); put("darkHands", darkHands); put("hour24", hour24); put("zone", zone)
         put("showDate", showDate); put("showBattery", showBattery); put("tapAction", tapAction.name)
     }
     companion object {
@@ -39,6 +40,7 @@ data class ClockDesign(
                 kind = runCatching { ClockDesignKind.valueOf(json.optString("kind")) }.getOrDefault(ClockDesignKind.DIGITAL),
                 numerals = runCatching { ClockNumerals.valueOf(json.optString("numerals")) }.getOrDefault(ClockNumerals.WESTERN),
                 surface = SurfaceStyle.fromJson(json.optJSONObject("surface")), darkHands = json.optBoolean("darkHands", false),
+                dialBackground = if (json.has("dialBackground") && !json.isNull("dialBackground")) json.optInt("dialBackground") else null,
                 hour24 = json.optBoolean("hour24", true), zone = validZone(json.optString("zone", "")),
                 showDate = json.optBoolean("showDate", true), showBattery = json.optBoolean("showBattery", false),
                 tapAction = runCatching { ClockTapAction.valueOf(json.optString("tapAction")) }.getOrDefault(ClockTapAction.CLOCK))

@@ -1010,15 +1010,22 @@ internal fun CompositionScreen(
                     TextButton(onClick = { change(value.copy(objectScale = 1f, objectX = .5f, objectY = .38f, objectOpacity = 1f)) }) {
                         Text("Reset object placement")
                     }
-                    if (value.selectedArtworkFile != null) {
+                    if (!value.useProceduralBackground || value.selectedArtworkFile != null) {
                         HorizontalDivider()
-                        Text("Imported background crop", style = MaterialTheme.typography.titleMedium)
+                        if (value.selectedArtworkFile == null) {
+                            ChoiceChips("Photo framing", listOf("Fit artwork", "Fill screen"), if (value.photoFill) "Fill screen" else "Fit artwork") {
+                                change(value.copy(photoFill = it == "Fill screen"))
+                            }
+                        }
+                        if (value.selectedArtworkFile != null || value.photoFill) {
+                        Text("Background crop", style = MaterialTheme.typography.titleMedium)
                         Text("Choose the part of your image that fills the canvas.", style = MaterialTheme.typography.bodySmall)
                         Slider(value = value.cropX, onValueChange = { adjust(value.copy(cropX = it)) }, onValueChangeFinished = { finishAdjustment() },
                             modifier = Modifier.semantics { contentDescription = "Background horizontal crop" })
                         Slider(value = value.cropY, onValueChange = { adjust(value.copy(cropY = it)) }, onValueChangeFinished = { finishAdjustment() },
                             modifier = Modifier.semantics { contentDescription = "Background vertical crop" })
                         TextButton(onClick = { change(value.copy(cropX = .5f, cropY = .5f)) }) { Text("Centre crop") }
+                        }
                     }
                 }
             }

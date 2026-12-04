@@ -37,7 +37,8 @@ fun WidgetStudioScreen(modifier: Modifier = Modifier, widgetId: Int? = null, onF
                 try {
                     val photo = withContext(Dispatchers.IO) { ArtworkRepository(context).importImage(context, uri) }
                     value = value.copy(photoFile = photo.fileName)
-                } catch (error: Exception) { message = error.message ?: "Photo import failed" }
+                } catch (cancelled: CancellationException) { throw cancelled }
+                catch (error: Exception) { message = error.message ?: "Photo import failed" }
                 finally { busy = false }
             }
         }
@@ -55,8 +56,15 @@ fun WidgetStudioScreen(modifier: Modifier = Modifier, widgetId: Int? = null, onF
         } }
         if (value.content == WidgetContent.CLOCK) {
             item { ChoiceChips("Clock design", ClockDesignKind.entries.map { it.label }, value.kind.label) { label -> value = value.copy(kind = ClockDesignKind.entries.first { it.label == label }) } }
+            if (value.kind in setOf(ClockDesignKind.ANALOG, ClockDesignKind.HYBRID, ClockDesignKind.MECHANICAL)) {
             item { ChoiceChips("Numerals", ClockNumerals.entries.map { it.label }, value.numerals.label) { label -> value = value.copy(numerals = ClockNumerals.entries.first { it.label == label }) } }
+            item { ChoiceChips("Dial colour", listOf("Auto contrast", "Obsidian", "Pearl", "Rose", "Sapphire"), when (value.dialBackground) {
+                0xFF111318.toInt() -> "Obsidian"; 0xFFF4EFE7.toInt() -> "Pearl"; 0xFF9D596B.toInt() -> "Rose"; 0xFF345782.toInt() -> "Sapphire"; else -> "Auto contrast"
+            }) { label -> value = value.copy(dialBackground = when (label) {
+                "Obsidian" -> 0xFF111318.toInt(); "Pearl" -> 0xFFF4EFE7.toInt(); "Rose" -> 0xFF9D596B.toInt(); "Sapphire" -> 0xFF345782.toInt(); else -> null
+            }) } }
             item { ChoiceChips("Hands", listOf("Light", "Dark"), if (value.darkHands) "Dark" else "Light") { value = value.copy(darkHands = it == "Dark") } }
+            }
             item { ChoiceChips("Time format", listOf("12 hour", "24 hour"), if (value.hour24) "24 hour" else "12 hour") { value = value.copy(hour24 = it == "24 hour") } }
         }
         if (value.content == WidgetContent.PHOTO) {
@@ -83,7 +91,8 @@ fun WidgetStudioScreen(modifier: Modifier = Modifier, widgetId: Int? = null, onF
                         }
                         message = "Widget design saved"
                         onFinish?.invoke()
-                    } catch (error: Exception) { message = error.message ?: "Save failed" }
+                    } catch (cancelled: CancellationException) { throw cancelled }
+                catch (error: Exception) { message = error.message ?: "Save failed" }
                     finally { busy = false }
                 }
             }, enabled = !busy && (value.content != WidgetContent.PHOTO || value.photoFile != null), modifier = Modifier.fillMaxWidth()) { Text("Save widget design") }

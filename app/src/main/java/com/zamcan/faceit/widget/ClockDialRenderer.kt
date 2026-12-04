@@ -11,7 +11,7 @@ object ClockDialRenderer {
         SurfaceRenderer.draw(canvas, RectF(0f, 0f, size.toFloat(), size.toFloat()), value.surface.copy(shape = SurfaceShape.CIRCLE))
         val center = size / 2f
         val face = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (Color.luminance(value.surface.foreground) > .5f) 0xE0101318.toInt() else 0xE0F7F4ED.toInt()
+            color = value.dialBackground ?: if (Color.luminance(value.surface.foreground) > .5f) 0xE0101318.toInt() else 0xE0F7F4ED.toInt()
         }
         canvas.drawCircle(center, center, size * .38f, face)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = value.surface.foreground; strokeWidth = size * .008f }

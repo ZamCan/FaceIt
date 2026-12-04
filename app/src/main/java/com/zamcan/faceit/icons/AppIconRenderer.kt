@@ -13,10 +13,10 @@ object AppIconRenderer {
         val canvas = Canvas(output)
         SurfaceRenderer.draw(canvas, RectF(0f, 0f, size.toFloat(), size.toFloat()), style)
         val inset = (size * .24f).toInt()
-        val previous = original.bounds.let { Rect(it) }
-        original.setBounds(inset, inset, size - inset, size - inset)
-        original.draw(canvas)
-        original.bounds = previous
+        val drawable = original.constantState?.newDrawable()?.mutate() ?: original
+        val previous = drawable.bounds.let { Rect(it) }
+        drawable.setBounds(inset, inset, size - inset, size - inset)
+        try { drawable.draw(canvas) } finally { drawable.bounds = previous }
         return output
     }
 }

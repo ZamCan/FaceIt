@@ -38,8 +38,8 @@ object WallpaperRenderer {
         // of its width and go soft, so PhotoComposer fits it by width over a
         // blurred enlargement of itself.
         val photo = curatedArtwork?.takeIf { !it.isRecycled }
-        val composed = photo?.let { PhotoComposer.compose(width, height, it) }
-        val curated = composed
+        val composed = photo?.takeUnless { environment.photoFill }?.let { PhotoComposer.compose(width, height, it) }
+        val curated = composed ?: photo
         val imported = curated ?: artworkFile?.takeIf { it.isFile }?.let { decodeForTarget(it, width, height) }
         if (imported != null) {
             drawCenterCrop(canvas, imported, width, height, environment.cropX, environment.cropY)

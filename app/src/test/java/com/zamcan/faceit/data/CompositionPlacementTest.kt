@@ -6,7 +6,7 @@ import org.junit.Test
 class CompositionPlacementTest {
     @Test fun placementSurvivesSaveAndDoesNotChangeIndependentSources() {
         val value = PersonalEnvironment(selectedArtworkFile = "background.png", selectedObjectFile = "object.webp",
-            objectScale = 1.4f, objectX = .2f, objectY = .7f, objectOpacity = .6f, cropX = .8f, cropY = .1f)
+            objectScale = 1.4f, objectX = .2f, objectY = .7f, objectOpacity = .6f, cropX = .8f, cropY = .1f, photoFill = true)
         assertEquals(value, PersonalEnvironment.fromJson(value.toJson()))
         val changed = value.copy(objectX = .9f)
         assertEquals(value.selectedArtworkFile, changed.selectedArtworkFile)

@@ -9,7 +9,7 @@ class ClockDesignTest {
         ClockDesignKind.entries.forEach { kind -> WidgetContent.entries.forEach { content ->
             val design = ClockDesign(content = content, photoFile = "mine.webp", kind = kind,
                 numerals = ClockNumerals.EASTERN, surface = SurfaceStyle(material = SurfaceMaterial.CRYSTAL),
-                darkHands = true, hour24 = false, zone = "Africa/Dar_es_Salaam", showDate = false, showBattery = true,
+                darkHands = true, dialBackground = 0xFF203040.toInt(), hour24 = false, zone = "Africa/Dar_es_Salaam", showDate = false, showBattery = true,
                 tapAction = ClockTapAction.CONFIGURE)
             assertEquals(design, ClockDesign.fromJson(design.toJson()))
         } }

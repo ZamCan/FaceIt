@@ -11,7 +11,13 @@ object SurfaceRenderer {
         val path = Path().apply { addRoundRect(rect, radius, radius, Path.Direction.CW) }
         val depth = bounds.width() * .065f * style.depth
         val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb((style.shadow * 75).toInt(), 0, 0, 0) }
-        canvas.save(); canvas.translate(0f, depth + inset * .4f); canvas.drawPath(path, shadow); canvas.restore()
+        canvas.save(); canvas.translate(0f, depth + bounds.width() * .04f * style.elevation); canvas.drawPath(path, shadow); canvas.restore()
+        if (depth > 0f) {
+            val side = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = blend(style.background, Color.BLACK, .5f); alpha = (style.opacity * 255).toInt() }
+            for (step in 8 downTo 1) {
+                canvas.save(); canvas.translate(0f, depth * step / 8); canvas.drawPath(path, side); canvas.restore()
+            }
+        }
         val base = when (style.material) {
             SurfaceMaterial.GOLD -> 0xFFBA8E3D.toInt()
             SurfaceMaterial.PEARL -> 0xFFE5DCD4.toInt()

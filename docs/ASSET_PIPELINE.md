@@ -17,9 +17,8 @@ Wallpapers are bundled JPEG assets under a single directory:
 - `app/src/main/assets/photos/thumbs/` (gallery thumbnails)
 
 The drawn artwork pack — `assets/wallpapers/`, `assets/objects/`,
-`assets/textures/` and `artwork_index.json` — was removed on instruction. Nothing
-is drawn and shipped as a raster any more; the studio draws its objects and
-materials procedurally at render time.
+`assets/textures/` and `artwork_index.json` — was removed on instruction. The replacement catalogue includes separately reviewed generated JPEG artworks;
+the studio draws editable objects and materials procedurally at render time.
 
 Every asset has a record in `photos/photo_index.json` with:
 - stable unique id and relative file path;
