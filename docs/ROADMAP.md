@@ -20,8 +20,9 @@ runs; repeat appropriate checks after changes.
 
 ## Remaining acceptance and content work
 
-- Complete and record native widget pin/resize/restore/timezone tests and optional
-  HOME role/app-launch/icon tests across API 26 and current Android versions.
+- Native pin, independent configuration and non-local timezone time accuracy pass
+  on API 35. Extend to API 26/current physical devices, resize/restore, and optional
+  HOME role acquisition, app launching and switching launchers.
 - Review built screens in light/dark, small widths, large type and TalkBack.
 - Continue portrait curation beyond the five reviewed originals now included among
   166 files. Keep provenance, measured dimensions, hashes and thumbnails.

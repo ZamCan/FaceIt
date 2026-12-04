@@ -8,19 +8,20 @@ that evidence lives.
 
 ## Verified three-pillar baseline — December 4, 2026
 
-Commit `1e39aaf45f53d136a8d5168ef8247fec3112fb02` passed:
+Application source `fff4b23def8299948a52e5a6212c35972a8fb42c` passed:
 
-- [Android build, unit tests and Lint](https://github.com/ZamCan/FaceIt/actions/runs/47382858096):
+- [Android build, unit tests and Lint](https://github.com/ZamCan/FaceIt/actions/runs/47387404409):
   source structure, catalogue/contrast, asset integrity, debug APK, minified unsigned
-  release APK and Android Lint. The preceding baseline's report contains 185 tests
-  across 28 suites, with zero failures/errors/skips; final report totals must be
-  read from the specific run artifact rather than inferred from this number.
-- [Native emulator acceptance](https://github.com/ZamCan/FaceIt/actions/runs/47382858037):
+  release APK and Android Lint. The downloaded report confirms 185 tests across 28 suites, with zero
+  failures/errors/skips. Lint reports zero errors and 11 warnings.
+- [Native emulator acceptance](https://github.com/ZamCan/FaceIt/actions/runs/47387404326):
   exactly Wallpapers/Widgets/Icons in light, dark and 150% type; offline search,
   favourites and process restart; actual WallpaperManager application; scene
   lighting/undo/redo/save/duplicate; icon defaults surviving restart; optional Home
   rendering without silent role acquisition; native analog widget placement and
-  independent placed-profile persistence. Real screenshots and hierarchy are in
+  independent placed-profile persistence; reconfiguration to Hybrid with
+  Africa/Dar_es_Salaam time, verified against the device timestamp without
+  changing studio defaults. Real screenshots and hierarchy are in
   `FaceIt-interface-review`.
 - Downloaded debug APK archive integrity and all 166 wallpaper master hashes and
   byte lengths were checked against its packaged index. All 166 thumbnail paths
@@ -28,8 +29,9 @@ Commit `1e39aaf45f53d136a8d5168ef8247fec3112fb02` passed:
 - Five new generated portrait compositions were visually reviewed, and all 166
   assets pass local integrity/credit checks. No historic PNG pack was restored.
 
-Subsequent native inset/source-display fixes and additional per-instance timezone
-checks are tracked by CI on main. A change is verified only when its own run passes.
+Native Home/configuration inset fixes and source-description display are included
+in that verified application source. Subsequent documentation-only commits do not
+change the verified APK. A code change is verified only when its own run passes.
 Physical-device, TalkBack, API 26, resize/restore, stress/performance, manufacturer
 launcher, protected signing, Amazon eligibility and owner release checks remain
 open. No advertising SDK or publication is included.
