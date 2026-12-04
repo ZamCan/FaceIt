@@ -511,8 +511,9 @@ private fun Header(accent: Color, ink: Color, isDefaultHome: Boolean) {
 @Composable
 private fun ClockBlock(design: com.zamcan.faceit.widget.ClockDesign) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val views by androidx.compose.runtime.produceState<android.widget.RemoteViews?>(null, design) {
-        value = withContext(Dispatchers.Default) { com.zamcan.faceit.widget.ClockWidgetViews.build(context, design) }
+    var views by remember { mutableStateOf<android.widget.RemoteViews?>(null) }
+    LaunchedEffect(design) {
+        views = withContext(Dispatchers.Default) { com.zamcan.faceit.widget.ClockWidgetViews.build(context, design) }
     }
     androidx.compose.ui.viewinterop.AndroidView(factory = { android.widget.FrameLayout(it) },
         modifier = Modifier.fillMaxWidth().height(150.dp), update = { frame ->

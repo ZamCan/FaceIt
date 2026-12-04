@@ -53,11 +53,17 @@ def tap(text=None, description=None):
 
 def scroll_to(text=None, description=None, upward=False):
     width, height = list(map(int, re.findall(r"\d+", adb("shell", "wm", "size").decode())))[-2:]
-    for _ in range(14):
-        if nodes(hierarchy(), text, description):
+    for _ in range(24):
+        tree = hierarchy()
+        if nodes(tree, text, description):
             return
-        a, b = ((.25, .75) if upward else (.75, .25))
-        adb("shell", "input", "swipe", str(width // 2), str(int(height * a)), str(width // 2), str(int(height * b)), "300")
+        regions = [list(map(int, re.findall(r"\d+", n.get("bounds", ""))))
+                   for n in tree.iter("node") if n.get("scrollable") == "true"]
+        regions = [r for r in regions if len(r) == 4 and r[3] - r[1] > height * .2]
+        x1, y1, x2, y2 = max(regions, key=lambda r: (r[2]-r[0])*(r[3]-r[1])) if regions else (0, 0, width, height)
+        a, b = ((.2, .85) if upward else (.85, .2))
+        x = str((x1 + x2) // 2)
+        adb("shell", "input", "swipe", x, str(int(y1 + (y2-y1)*a)), x, str(int(y1 + (y2-y1)*b)), "400")
     raise AssertionError("Control not reachable: " + str(text or description))
 
 

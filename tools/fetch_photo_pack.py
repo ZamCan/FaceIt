@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
 """Fetch a free-licensed photography pack for Face It.
 
-Why this exists
----------------
-The generated artwork in `assets/wallpapers` is original vector construction: no
-photography, no third-party material, and therefore trivially clear to ship. The
-product owner asked for real photographs instead of plain artwork, so this script
-builds a *separate* pack with a different provenance story, kept deliberately
-isolated from the generated one.
+The active catalogue contains licensed photographs and clearly labelled generated
+artworks. The cancelled historical drawn PNG pack is not an active source.
+This fetcher obtains licensed photographs; original artwork is reviewed separately.
 
 The rule this script exists to enforce
 --------------------------------------
@@ -28,8 +24,8 @@ Quality gates
 -------------
 A photo is only accepted if it is genuinely usable as a phone wallpaper:
 
-  * at least 1600 x 900, so it survives a 1440-wide screen without upscaling;
-  * landscape or square (a tall crop of a wide photo loses too much);
+  * at least 1600 pixels on the long edge and 900 on the short edge;
+  * portrait, landscape and square compositions, with explicit crop controls;
   * not dominated by flat sky or flat wall -- an entropy and edge-density check
     throws out the empty ones that look fine as a thumbnail and empty at full size;
   * a resolution-independent sharpness score, so blurred shots are rejected.
@@ -84,10 +80,8 @@ ACCEPTED_LICENCES = {
 # Categories the product owner asked for, in their words: animals, nature,
 # electronics, wearables. Each is searched with plain subject terms.
 CATEGORIES = {
-    # The product owner changed direction: no cute animals and no landscapes.
-    # The pack is now about made things — gemstones, metal, jewellery, the spaces
-    # where iron is worked — so the animal and nature categories are gone rather
-    # than merely deprioritised.
+    # Existing licensed source searches. The December 2026 brief also permits
+    # nature, animals and portrait art; this list is not a category prohibition.
     "diamonds": [
         "diamond gemstone macro", "diamond brilliant cut", "rough diamond",
         "diamond ring solitaire", "diamond necklace", "diamond cutting",
@@ -328,10 +322,8 @@ def quality(data: bytes) -> tuple[bool, str, dict]:
         return False, "not a readable image", {}
 
     width, height = image.size
-    if width < MIN_WIDTH or height < MIN_HEIGHT:
+    if max(width, height) < MIN_WIDTH or min(width, height) < MIN_HEIGHT:
         return False, f"too small ({width}x{height})", {"width": width, "height": height}
-    if height > width * 1.05:
-        return False, f"portrait crop ({width}x{height})", {"width": width, "height": height}
 
     probe = image.convert("L").resize((480, int(480 * height / width)), Image.LANCZOS)
     array = np.asarray(probe, dtype=np.float64)

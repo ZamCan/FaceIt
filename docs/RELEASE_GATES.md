@@ -1,59 +1,44 @@
 # Face It release gates
 
-The app is still pre-release. A successful build or emulator run is not a
-production release decision. See `VERIFICATION.md` for observed evidence and
-`COMPOSITION_WORKFLOW.md` / `VAULT_ACCESS.md` for implemented boundaries.
+Face It is pre-release. The binding scope is AGENTS.md §24–24.2: Wallpapers,
+Widgets and Icons. Build success and emulator screenshots are engineering
+observations; physical-device acceptance and owner approval remain release gates.
 
-## Current engineering scope
+## Current product acceptance
 
-- Shared native Compose/glass workspace, persistent themes and optional Home.
-- One composition renderer for editor, workspace, Home and applied wallpaper.
-- Independent imported/procedural/bundled sources, object placement, opacity,
-  imported crop focus, optional names and independent static scene lighting.
-- Named local scene snapshots with restore, rename, duplicate, confirmed deletion,
-  session undo/redo and reversible draft reset.
-- Offline wallpaper search, categories, persisted favourites, full credit/source
-  details and explicit Home/Lock/Both application.
-- Native clock widgets, in-app keyboard designs, dial-pad and SMS handoffs.
-- Keystore encrypted Vault storage with an app-level device-credential gate;
-  no claim of biometric-specific or authentication-bound key protection.
-- Event-driven battery, thermal and animation-scale adaptation.
+- Wallpaper search, favourites, credit display, portrait previews, crop/compose,
+  saved scenes, import/export and Home/Lock/Both application work offline.
+- Icon pack defaults and per-app overrides persist; material renders keep original
+  app identities, apply in optional Face It Home, and export PNG assets.
+- Clock Studio renders actual native widgets: analog/digital/hybrid/mechanical/
+  flip-inspired, numeral families, timezone/12–24-hour settings and per-instance
+  persistence. Battery is a periodic snapshot; calendar shows a local month;
+  photos use private imported images. No personal calendar access is implied.
+- Legacy tools have no production destinations. Existing Vault files retain a
+  conditional recovery/export route; data is not deleted by the scope revision.
 
-Each item still requires the relevant device, accessibility, failure and performance
-checks below. This is a behaviour inventory, not certification of every workflow.
+## Required checks before production
 
-## Required acceptance before production
+1. Build debug and minified unsigned release, run unit tests, Lint and catalogue
+   audits. Review the exact commit and actual APK, not only source descriptions.
+2. Exercise light/dark, large type, narrow displays, TalkBack, offline persistence,
+   permission cancellation, storage failures, process death and app upgrades.
+3. Install on API 26 and current Android phones, including low-memory and Samsung
+   devices. Verify wallpaper crop, imports/corrupt files, applied Home/Lock output.
+4. Test explicit HOME-role consent, installed-app enumeration and launch, icon
+   changes, clock tap actions and switching back to the prior launcher.
+5. Test widget placement/configuration cancellation, independent instance styles,
+   resize, restoration, timezone/time/date changes, battery refresh and photo loss.
+   Measure rendering, frame time, startup, memory, battery and thermal response.
+6. Verify actual artwork provenance/attribution, generated disclosure, APK size,
+   permissions, backup policy and recovery/export for preserved legacy data.
+7. Provision protected release signing outside source control. Verify signature,
+   installation and upgrade on target devices. CI's unsigned APK is not a release.
+8. Review built screenshots and physical-device behavior with the owner and obtain
+   explicit premium-design approval before advertising integration. No ad SDK or
+   live identifiers are included. Validate current Amazon eligibility, privacy,
+   store/device compatibility and obtain owner approval before publication.
 
-1. Install and exercise Android API 26 and current Android versions, including a
-   low-memory phone and a manufacturer launcher such as Samsung One UI.
-2. Validate import cancellation, supported formats, orientation, corrupt/large
-   images, missing files, storage pressure, crop/placement, offline operation,
-   process death and app upgrades. Check preview versus installed Home/Lock output.
-3. Exercise each scene-library action and undo/reset with real imported files.
-4. Validate optional HOME consent, app enumeration/launch, rotation and switching
-   back to the user's original launcher. Test widget placement, resize and restore.
-5. Test Vault credential success/cancellation, missing screen lock, backgrounding,
-   process death, key loss, corrupt ciphertext, picker failures and export. Review
-   the app-level gate and any future cryptographic key-policy migration separately.
-6. Review actual built screenshots in light/dark, large type, narrow/foldable
-   layouts and TalkBack. Measure startup, frame time, memory, battery and thermal
-   response; verify reduced motion without leaving the screen.
-7. Verify asset provenance/attribution, licence display, generated-image disclosure,
-   APK footprint, application IDs, versioning, permissions and backup rules.
-8. Verify the minified unsigned release build in CI, then provision a protected durable release keystore and configure signing without
-   committing secrets, verify the APK signature and upgrade/install behaviour,
-   and prepare release notes with known limits. Debug artifacts are not releases.
-
-## Separate unfinished capabilities
-
-- On-demand interactive 3D and its device/resource validation.
-- Broader widget families and supported launcher-icon/shortcut integration.
-- Full default-dialer functionality and telephony/emergency-call validation.
-- Vault recovery/device migration and optional encrypted cloud backup.
-- Further art direction and collection expansion with verified rights.
-- Native iOS feasibility and implementation.
-
-The cancelled drawn PNG pack and system-keyboard proposal must not be revived.
-Charging/control/display concepts remain labelled previews unless a supported,
-consented Android integration is actually delivered. Do not replace these
-engineering tasks with empty screens or imply system-wide control.
+Do not revive cancelled dialer, keyboard, SMS, charging or unrelated tool scope.
+Do not claim universal launcher icons, true interactive 3D or continuous widget
+second-hand/flip animation. Native iOS is a separate unimplemented platform.
