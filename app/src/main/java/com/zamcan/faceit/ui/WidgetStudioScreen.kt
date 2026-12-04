@@ -27,7 +27,7 @@ fun WidgetStudioScreen(modifier: Modifier = Modifier, widgetId: Int? = null, onF
     val scope = rememberCoroutineScope()
     val draft = value
     val preview by produceState<RemoteViews?>(null, draft) {
-        value = withContext(Dispatchers.Default) { ClockWidgetViews.build(context, draft) }
+        this.value = withContext(Dispatchers.Default) { ClockWidgetViews.build(context, draft) }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
