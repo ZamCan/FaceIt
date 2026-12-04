@@ -356,8 +356,10 @@ private fun PhotoDetailsDialog(photo: PhotoWallpaper, bitmaps: PhotoBitmaps, onD
                 if (photo.shareAlike) Text("Share-alike licence: adaptations must follow the linked licence terms.",
                     style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = { openLink(photo.licenceUrl) }) { Text("Read licence") }
-                if (photo.source.isNotBlank()) {
+                if (photo.source.startsWith("https://") || photo.source.startsWith("http://")) {
                     TextButton(onClick = { openLink(photo.source) }) { Text("View original source") }
+                } else if (photo.source.isNotBlank()) {
+                    Text(photo.source, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },

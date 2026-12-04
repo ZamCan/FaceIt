@@ -205,6 +205,24 @@ def widgets():
     assert not any("Problem loading widget" in n.get("text", "") for n in hierarchy().iter("node"))
     capture("native-clock-widget")
     print("PASS: analog/numeral settings survive restart and apply to a genuinely placed Android widget", flush=True)
+    widget_id = files[0].rsplit("_", 1)[1]
+    adb("shell", "am", "start", "-W", "-n", PACKAGE + "/com.zamcan.faceit.widget.FaceItClockWidgetConfigActivity", "--ei", "appWidgetId", widget_id)
+    scroll_to(text="Hybrid"); tap(text="Hybrid")
+    scroll_to(text="Africa/Dar_es_Salaam"); tap(text="Africa/Dar_es_Salaam")
+    scroll_to(text="Save widget design"); tap(text="Save widget design")
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    def shows_native_zone(tree):
+        import datetime
+        from zoneinfo import ZoneInfo
+        timestamp = int(adb("shell", "date", "+%s").decode().strip())
+        allowed = {datetime.datetime.fromtimestamp(timestamp + offset, ZoneInfo("Africa/Dar_es_Salaam")).strftime("%H:%M") for offset in (-60, 0, 60)}
+        return any(n.get("resource-id", "").endswith("/faceit_widget_time") and n.get("text") in allowed for n in tree.iter("node"))
+    wait_for(shows_native_zone, "Placed native clock did not display current Dar es Salaam time")
+    instance = preference(files[0], "profile")
+    assert instance["zone"] == "Africa/Dar_es_Salaam" and instance["kind"] == "HYBRID"
+    assert preference("faceit_clock_studio", "profile")["kind"] == "ANALOG", "Instance edit changed the studio default"
+    capture("native-clock-widget-timezone")
+    print("PASS: per-instance configuration is independent and placed native time agrees with the selected timezone", flush=True)
 
 
 def main():

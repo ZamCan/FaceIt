@@ -6,19 +6,36 @@ AGENTS.md §2 and §19 forbid claiming that a build, test, device check or relea
 succeeded unless the result was actually observed. This file is the place where
 that evidence lives.
 
-## Current observed checks
+## Verified three-pillar baseline — December 4, 2026
 
-- [Composition build and unit tests](https://github.com/ZamCan/FaceIt/actions/runs/42292811024):
-  source structure, content/contrast audit, photograph integrity, unit tests,
-  debug APK and Android Lint passed for `d01f0ce`.
-- [Built-app emulator check](https://github.com/ZamCan/FaceIt/actions/runs/42292810943):
-  all five tabs remained selected in light, dark and 150% text size. Saving a
-  scene, restarting the process, duplicating it and restoring it passed.
-  Actual screenshots and hierarchy XML are retained in the run artifact.
-- Physical-device acceptance, production signing and release checks remain open.
-  Emulator checks do not certify manufacturer-specific behaviour.
-- The records below are historical evidence, not the current shipped asset
-  inventory or current test totals. Deleted-pack checks are retired.
+Commit `1e39aaf45f53d136a8d5168ef8247fec3112fb02` passed:
+
+- [Android build, unit tests and Lint](https://github.com/ZamCan/FaceIt/actions/runs/47382858096):
+  source structure, catalogue/contrast, asset integrity, debug APK, minified unsigned
+  release APK and Android Lint. The preceding baseline's report contains 185 tests
+  across 28 suites, with zero failures/errors/skips; final report totals must be
+  read from the specific run artifact rather than inferred from this number.
+- [Native emulator acceptance](https://github.com/ZamCan/FaceIt/actions/runs/47382858037):
+  exactly Wallpapers/Widgets/Icons in light, dark and 150% type; offline search,
+  favourites and process restart; actual WallpaperManager application; scene
+  lighting/undo/redo/save/duplicate; icon defaults surviving restart; optional Home
+  rendering without silent role acquisition; native analog widget placement and
+  independent placed-profile persistence. Real screenshots and hierarchy are in
+  `FaceIt-interface-review`.
+- Downloaded debug APK archive integrity and all 166 wallpaper master hashes and
+  byte lengths were checked against its packaged index. All 166 thumbnail paths
+  are present. Read APK ZIP filenames as UTF-8, including international credits.
+- Five new generated portrait compositions were visually reviewed, and all 166
+  assets pass local integrity/credit checks. No historic PNG pack was restored.
+
+Subsequent native inset/source-display fixes and additional per-instance timezone
+checks are tracked by CI on main. A change is verified only when its own run passes.
+Physical-device, TalkBack, API 26, resize/restore, stress/performance, manufacturer
+launcher, protected signing, Amazon eligibility and owner release checks remain
+open. No advertising SDK or publication is included.
+
+The records below are historical evidence, not the active scope or current asset
+inventory. Five-tab and removed-pack checks are retired.
 
 ## Historical records
 

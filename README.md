@@ -8,7 +8,7 @@ an account. Advertising and publication remain owner-gated; no ad SDK is include
 
 ## Product
 
-- **Wallpapers:** bundled licensed photography and labelled generated artwork,
+- **Wallpapers:** 166 bundled designs: licensed photography and labelled generated artwork,
   offline search, categories, favourites, full-size preview, composition/crop,
   explicit Home/Lock/Both application, imported artwork and saved designs.
 - **Widgets / Clock Studio:** real Android-hosted digital, analog, hybrid,

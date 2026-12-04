@@ -111,7 +111,7 @@ fun WidgetStudioScreen(modifier: Modifier = Modifier, widgetId: Int? = null, onF
                 }) { Text("Match Clock app icons") }
                 OutlinedButton(onClick = {
                     runCatching { store.save(value); WidgetPlacement.request(context, value) }
-                        .onSuccess { if (!it) message = "Long-press your launcher, choose Widgets, then Face It. This launcher does not support direct placement." }
+                        .onSuccess { if (!it) message = "This launcher does not support direct placement. Use a launcher with widget support, then choose Face It from its Widgets menu." }
                         .onFailure { message = it.message ?: "Placement unavailable" }
                 }, enabled = !busy && (value.content != WidgetContent.PHOTO || value.photoFile != null), modifier = Modifier.fillMaxWidth()) { Text("Place widget") }
             }
